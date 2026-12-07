@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ParkControl — Calculadora de Estancia</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --primary: #0f4c81;
+            --primary-hover: #0a365c;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #cbd5e1;
+            --ok: #15803d;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card);
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        .header {
+            background: var(--primary);
+            color: #fff;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .p-badge {
+            width: 36px;
+            height: 36px;
+            background: #fff;
+            color: var(--primary);
+            font-weight: 900;
+            font-size: 22px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+        }
+        /* Indicadores ultra discretos en la esquina inferior de la "P" */
+        .p-badge.bt-ok::after {
+            content: "";
+            position: absolute;
+            bottom: 3px;
+            left: 8px;
+            right: 8px;
+            height: 3px;
+            border-radius: 2px;
+            background: #22c55e;
+        }
+        .p-badge.listening::after {
+            content: "";
+            position: absolute;
+            bottom: 3px;
+            left: 8px;
+            right: 8px;
+            height: 3px;
+            border-radius: 2px;
+            background: #f59e0b;
+            animation: pulseBar 1.2s infinite;
+        }
+        @keyframes pulseBar {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .header-text {
+            cursor: pointer;
+        }
+        .header-text h1 {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+        }
+        .header-text p {
+            font-size: 12px;
+            opacity: 0.85;
+        }
+        /* Panel secreto manual / debug */
+        .secret-panel {
+            display: none;
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 14px 20px;
+            border-bottom: 2px solid #334155;
+            gap: 10px;
+            flex-direction: column;
+        }
+        .secret-panel label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+        .secret-row {
+            display: flex;
+            gap: 8px;
+        }
+        .secret-panel input {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #fff;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+        .secret-panel button {
+            background: #22c55e;
+            color: #052e16;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .voice-debug {
+            font-size: 11px;
+            color: #cbd5e1;
+            background: #0f172a;
+            padding: 6px 8px;
+            border-radius: 5px;
+            min-height: 24px;
+        }
+        .form-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .field input, .field select {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            background: #f8fafc;
+            color: var(--text);
+            outline: none;
+        }
+        .field input:focus, .field select:focus {
+            border-color: var(--primary);
+            background: #fff;
+        }
+        .plate-input {
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .btn-submit {
+            margin-top: 6px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .result-box {
+            display: none;
+            margin-top: 4px;
+            padding: 16px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+        }
+        .result-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ok);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            padding: 4px 0;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+        .result-row:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 16px;
+            padding-top: 8px;
+        }
+        .footer-note {
+            text-align: center;
+            font-size: 11px;
+            color: #94a3b8;
+            padding: 12px 16px 18px;
+            user-select: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="p-badge" id="secret-bt-trigger" title="ParkControl">P</div>
+        <div class="header-text" id="secret-panel-trigger">
+            <h1>ParkControl España</h1>
+            <p>Simulador de estancia y tarifas subterráneas</p>
+        </div>
+    </div>
+
+    <!-- PANEL SECRETO (Pulsación larga 1.2s en "ParkControl España") -->
+    <div class="secret-panel" id="secret-panel">
+        <label>Control Secreto (Nombre parking / Voz):</label>
+        <div class="secret-row">
+            <input type="text" id="secret-parking-input" placeholder="PARKING PLAZA CENTRAL" maxlength="32">
+            <button type="button" id="save-secret-btn">OK</button>
+        </div>
+        <div class="voice-debug" id="voice-debug">Voz en espera... (Toca el pie de página para activar escucha)</div>
+    </div>
+
+    <div class="form-body">
+        <div class="field">
+            <label for="tariff-type">Modalidad de tarifa</label>
+            <select id="tariff-type">
+                <option value="ROTACION GENERAL">Tarifa General / Rotación</option>
+                <option value="VEHICULO ECO / CERO">Vehículo ECO / Cero Emisiones</option>
+                <option value="ESTANCIA NOCTURNA">Tarifa Nocturna / Festivos</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="plate">Matrícula del vehículo</label>
+            <input type="text" id="plate" class="plate-input" placeholder="Ej. 4829 LMK" maxlength="10" autocomplete="off">
+        </div>
+
+        <div class="row-2">
+            <div class="field">
+                <label for="exit-time">Hora de salida</label>
+                <input type="time" id="exit-time">
+            </div>
+            <div class="field">
+                <label for="amount">Importe (€)</label>
+                <input type="text" id="amount" inputmode="decimal" placeholder="Ej. 4,85">
+            </div>
+        </div>
+
+        <button class="btn-submit" id="calc-btn">Calcular estancia</button>
+
+        <div class="result-box" id="result-box">
+            <div class="result-title">✓ Tarifa verificada</div>
+            <div class="result-row"><span>Vehículo:</span><span id="res-plate">-</span></div>
+            <div class="result-row"><span>Salida prevista:</span><span id="res-time">-</span></div>
+            <div class="result-row"><span>Barrera asignada:</span><span>ACCESO B-02</span></div>
+            <div class="result-row"><span>Total estimado:</span><span id="res-amount">-</span></div>
+        </div>
+    </div>
+
+    <!-- TOQUE EN ESTE PIE DE PÁGINA ACTIVA/DESACTIVA LA ESCUCHA SECRETA -->
+    <div class="footer-note" id="secret-voice-trigger">
+        Cálculo orientativo según tarifa vigente IVA incluido.
+    </div>
+</div>
+
+<script>
+    let btCharacteristic = null;
+    let secretParkingName = localStorage.getItem('pc_secret_parking') || "PARKING PLAZA CENTRAL";
+    let recognition = null;
+    let isListening = false;
+    let alreadyPrintedVoice = false;
+
+    const triggerEl = document.getElementById('secret-bt-trigger');
+    const voiceDebugEl = document.getElementById('voice-debug');
+
+Usa el código con precaución.
+window.addEventListener('DOMContentLoaded', () => {
+const now = new Date();
+const hh = String(now.getHours()).padStart(2, '0');
+const mm = String(now.getMinutes()).padStart(2, '0');
+document.getElementById('exit-time').value = ${hh}:${mm};
+document.getElementById('secret-parking-input').value = secretParkingName;
+initSpeechRecognition();
+});
+// 1. DOBLE TOQUE EN LA "P" -> CONECTAR IMPRESORA BLUETOOTH
+let lastTap = 0;
+triggerEl.addEventListener('click', async () => {
+const now = Date.now();
+if (now - lastTap < 450) {
+await connectPrinter();
+}
+lastTap = now;
+});
+// 2. TOQUE EN EL PIE DE PÁGINA -> ACTIVAR/DESACTIVAR ESCUCHA SECRETA POR VOZ
+document.getElementById('secret-voice-trigger').addEventListener('click', () => {
+if (!recognition) {
+alert("Este navegador no soporta reconocimiento de voz.");
+return;
+}
+if (!isListening) {
+alreadyPrintedVoice = false;
+try {
+recognition.start();
+isListening = true;
+triggerEl.classList.add('listening');
+voiceDebugEl.textContent = "Escuchando frase en segundo plano...";
+if (navigator.vibrate) navigator.vibrate(60);
+} catch (e) {}
+} else {
+stopListening();
+}
+});
+function stopListening() {
+isListening = false;
+triggerEl.classList.remove('listening');
+if (recognition) {
+try { recognition.stop(); } catch (e) {}
+}
+}
+// 3. PULSACIÓN LARGA EN "ParkControl España" -> ABRIR PANEL MANUAL SECRETO
+let pressTimer = null;
+const panelTrigger = document.getElementById('secret-panel-trigger');
+const secretPanel = document.getElementById('secret-panel');
+const secretInput = document.getElementById('secret-parking-input');
+const startPress = () => {
+pressTimer = setTimeout(() => {
+secretPanel.style.display = secretPanel.style.display === 'flex' ? 'none' : 'flex';
+if (navigator.vibrate) navigator.vibrate(50);
+}, 1200);
+};
+const cancelPress = () => clearTimeout(pressTimer);
+panelTrigger.addEventListener('touchstart', startPress, { passive: true });
+panelTrigger.addEventListener('touchend', cancelPress);
+panelTrigger.addEventListener('mousedown', startPress);
+panelTrigger.addEventListener('mouseup', cancelPress);
+panelTrigger.addEventListener('mouseleave', cancelPress);
+document.getElementById('save-secret-btn').addEventListener('click', () => {
+const val = secretInput.value.trim().toUpperCase();
+if (val) {
+secretParkingName = val;
+localStorage.setItem('pc_secret_parking', secretParkingName);
+}
+secretPanel.style.display = 'none';
+if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+});
+// RECONOCIMIENTO DE VOZ Y PARSER INTELIGENTE EN ESPAÑOL
+function initSpeechRecognition() {
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRecognition) return;
+recognition = new SpeechRecognition();
+recognition.lang = 'es-ES';
+recognition.continuous = true;
+recognition.interimResults = true;
+recognition.onresult = async (event) => {
+let fullTranscript = "";
+let isFinalResult = false;
+for (let i = 0; i < event.results.length; i++) {
+fullTranscript += event.results[i][0].transcript + " ";
+if (event.results[i].isFinal) isFinalResult = true;
+}
+voiceDebugEl.textContent = "Oído: " + fullTranscript.trim();
+if (isFinalResult && !alreadyPrintedVoice) {
+const parsed = parseSpokenRoutine(fullTranscript);
+// Si detecta al menos matrícula + importe (o matrícula + hora), dispara la impresión
+if (parsed.plate && (parsed.amount || parsed.time)) {
+alreadyPrintedVoice = true;
+stopListening();
+const finalParking = parsed.parking || secretParkingName;
+const finalTime = parsed.time || document.getElementById('exit-time').value || "19:30";
+const finalAmount = parsed.amount || "3,50";
+if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+if (btCharacteristic) {
+const ticketBytes = buildParkingTicket(
+finalParking,
+"ROTACION GENERAL",
+parsed.plate,
+finalTime,
+finalAmount
+);
+await sendToPrinter(ticketBytes);
+}
+}
+}
+};
+recognition.onend = () => {
+if (isListening && !alreadyPrintedVoice) {
+try { recognition.start(); } catch (e) {}
+} else {
+triggerEl.classList.remove('listening');
+}
+};
+}
+function parseSpokenRoutine(rawText) {
+// Normalizar texto: quitar tildes y pasar a minúsculas
+let text = rawText.toLowerCase()
+.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// 1. EXTRAER NOMBRE DEL PARKING (ej. "parking plaza mayor, ..." o "aparcamiento norte, ...")
+let parking = null;
+const parkingMatch = text.match(/(?:parking|aparcamiento)\s+([a-z0-9\s]{2,26}?)(?=,|.|matricula|coche|con|sales|salida|hora|importe|cuesta|total|$)/);
+if (parkingMatch && parkingMatch[1]) {
+parking = "PARKING " + parkingMatch[1].trim().toUpperCase();
+}
+// 2. EXTRAER MATRÍCULA ESPAÑOLA (4 dígitos + 3 letras, con o sin espacios/guiones)
+let plate = null;
+// Limpiar espacios entre dígitos/letras cerca de la palabra matrícula
+const plateSection = text.match(/matricula\s+(?:es\s+|numero\s+)?([0-9a-z\s-]{6,14})/);
+let candidate = plateSection ? plateSection[1] : text;
+const compact = candidate.replace(/[\s-]/g, '');
+const plateMatch = compact.match(/(\d{4})([a-z]{3})/);
+if (plateMatch) {
+plate = ${plateMatch[1]} ${plateMatch[2].toUpperCase()};
+}
+// 3. EXTRAER HORA (ej. "19:30", "19 30", "siete y media", "seis y cuarto", "ocho menos cuarto")
+let time = null;
+const digitalTime = text.match(/(?:las\s+|salida\s+a\s+las\s+|hora\s+)(\d{1,2}):\s/);
+if (digitalTime) {
+const hh = digitalTime[1].padStart(2, '0');
+const mm = digitalTime[2].padStart(2, '0');
+time = ${hh}:${mm};
+} else {
+const wordsToNum = {
+'una': 1, 'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5, 'seis': 6,
+'siete': 7, 'ocho': 8, 'nueve': 9, 'diez': 10, 'once': 11, 'doce': 12
+};
+const spokenTime = text.match(/(?:las\s+)(una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|\d{1,2})(?:\s+y\s+(media|cuarto|\d{1,2})|\s+menos\s+(cuarto|\d{1,2})|\s+en\s+punto)?/);
+if (spokenTime) {
+let h = wordsToNum[spokenTime[1]] || parseInt(spokenTime[1], 10);
+// Si dice "de la tarde/noche" y es < 12, sumar 12
+if (text.includes('tarde') || text.includes('noche')) {
+if (h < 12) h += 12;
+}
+let m = 0;
+if (spokenTime[2] === 'media') m = 30;
+else if (spokenTime[2] === 'cuarto') m = 15;
+else if (spokenTime[2]) m = parseInt(spokenTime[2], 10) || 0;
+else if (spokenTime[3] === 'cuarto') { h = (h === 1 ? 12 : h - 1); m = 45; }
+time = ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')};
+}
+}
+// 4. EXTRAER IMPORTE EN EUROS (ej. "4,50 euros", "4 con 50", "12 euros", "3.85")
+let amount = null;
+const euroMatch = text.match(/(\d{1,3})(?:[.,]|\s+con\s+|\s+euros\s+(?:con\s+|y\s+)?)(\d{1,2})?\s*(?:euros|eur|€)/);
+if (euroMatch) {
+const euros = euroMatch[1];
+const cents = (euroMatch[2] || '00').padEnd(2, '0').slice(0, 2);
+amount = ${euros},${cents};
+}
+return { parking, plate, time, amount };
+}
+async function connectPrinter() {
+try {
+const device = await navigator.bluetooth.requestDevice({
+acceptAllDevices: true,
+optionalServices: [
+'000018f0-0000-1000-8000-00805f9b34fb',
+'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+'49535343-fe7d-4ae5-8fa9-9fafd205e455'
+]
+});
+const server = await device.gatt.connect();
+const services = await server.getPrimaryServices();
+for (const service of services) {
+const chars = await service.getCharacteristics();
+for (const char of chars) {
+if (char.properties.write || char.properties.writeWithoutResponse) {
+btCharacteristic = char;
+triggerEl.classList.add('bt-ok');
+if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+return;
+}
+}
+}
+} catch (err) {
+console.log("Bluetooth cancelado:", err);
+}
+}
+function encodeCP858(str) {
+const map = {
+'Á': 0xB5, 'É': 0x90, 'Í': 0xD6, 'Ó': 0xE0, 'Ú': 0xE9,
+'á': 0xA0, 'é': 0x82, 'í': 0xA1, 'ó': 0xA2, 'ú': 0xA3,
+'Ñ': 0xA5, 'ñ': 0xA4, '€': 0xD5, 'º': 0xA7, 'ª': 0xA6
+};
+const bytes = [];
+for (let i = 0; i < str.length; i++) {
+const ch = str[i];
+if (map[ch] !== undefined) {
+bytes.push(map[ch]);
+} else {
+const code = str.charCodeAt(i);
+bytes.push(code < 128 ? code : 0x3F);
+}
+}
+return new Uint8Array(bytes);
+}
+async function sendToPrinter(dataBytes) {
+if (!btCharacteristic) return;
+const chunkSize = 100;
+for (let i = 0; i < dataBytes.length; i += chunkSize) {
+const chunk = dataBytes.slice(i, i + chunkSize);
+if (btCharacteristic.properties.writeWithoutResponse) {
+await btCharacteristic.writeValueWithoutResponse(chunk);
+} else {
+await btCharacteristic.writeValue(chunk);
+}
+await new Promise(r => setTimeout(r, 30));
+}
+}
+function buildParkingTicket(parkingName, tariffType, plate, exitTime, amount) {
+const now = new Date();
+const dateStr = now.toLocaleDateString('es-ES');
+let [eh, em] = exitTime.split(':').map(Number);
+let entryMins = (eh * 60 + em) - 85;
+if (entryMins < 0) entryMins += 1440;
+const entryH = String(Math.floor(entryMins / 60)).padStart(2, '0');
+const entryM = String(entryMins % 60).padStart(2, '0');
+const entryTime = ${entryH}:${entryM};
+const ticketNum = Math.floor(100000 + Math.random() * 899999);
+const ESC = 0x1B;
+const GS = 0x1D;
+const titleSize = parkingName.length > 16 ? 0x01 : 0x11;
+const cmds = [
+ESC, 0x40,
+ESC, 0x74, 0x13,
+ESC, 0x61, 0x01,
+ESC, 0x45, 0x01,
+GS,  0x21, titleSize,
+...encodeCP858(parkingName + "\n"),
+GS,  0x21, 0x00,
+ESC, 0x45, 0x00,
+...encodeCP858("CONTROL DE ACCESO SUBTERRANEO\n"),
+...encodeCP858("CIF: B-84920194  BARRERA B-02\n"),
+...encodeCP858("--------------------------------\n"),
+ESC, 0x61, 0x00,
+...encodeCP858(TICKET N.:   ${ticketNum}\n),
+...encodeCP858(FECHA:       ${dateStr}\n),
+...encodeCP858(TARIFA:      ${tariffType}\n),
+...encodeCP858(ENTRADA:     ${entryTime}\n),
+...encodeCP858(SALIDA:      ${exitTime}\n),
+...encodeCP858("--------------------------------\n"),
+ESC, 0x45, 0x01,
+...encodeCP858(MATRICULA:   ${plate}\n),
+GS,  0x21, 0x01,
+...encodeCP858(IMPORTE:     ${amount} EUR\n),
+GS,  0x21, 0x00,
+ESC, 0x45, 0x00,
+...encodeCP858("(IVA 21% INCLUIDO)\n"),
+...encodeCP858("--------------------------------\n"),
+ESC, 0x61, 0x01,
+GS,  0x68, 0x38,
+GS,  0x77, 0x02,
+GS,  0x6B, 0x04,
+...encodeCP858(*${ticketNum}*), 0x00,
+...encodeCP858("\n\nCONSERVE ESTE TICKET PARA\nAPERTURA DE BARRERA\n\n\n\n")
+];
+return new Uint8Array(cmds);
+}
+// MODO RESPALDO MANUAL (si se pulsa el botón azul)
+document.getElementById('calc-btn').addEventListener('click', async () => {
+const tariffType = document.getElementById('tariff-type').value;
+const plateRaw = document.getElementById('plate').value.trim().toUpperCase();
+const exitTime = document.getElementById('exit-time').value || "19:30";
+let amountRaw = document.getElementById('amount').value.trim().replace('€', '').trim();
+if (!plateRaw || !amountRaw) {
+alert("Por favor, introduce una matrícula y un importe estimado.");
+return;
+}
+const numVal = parseFloat(amountRaw.replace(',', '.'));
+const formattedAmount = isNaN(numVal) ? amountRaw : numVal.toFixed(2).replace('.', ',');
+document.getElementById('res-plate').textContent = plateRaw;
+document.getElementById('res-time').textContent = exitTime;
+document.getElementById('res-amount').textContent = ${formattedAmount} €;
+document.getElementById('result-box').style.display = 'block';
+if (btCharacteristic) {
+const ticketBytes = buildParkingTicket(secretParkingName, tariffType, plateRaw, exitTime, formattedAmount);
+await sendToPrinter(ticketBytes);
+}
+});
+    </script>
+</body>
+</html>
